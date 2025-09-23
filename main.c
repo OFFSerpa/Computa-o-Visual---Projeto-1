@@ -11,13 +11,13 @@ int main(int argc, char* argv[]) {
     
     GUIState gui_state;
     
-    // Initialize GUI
+    // Inicializa a GUI
     if (!gui_init(&gui_state)) {
         fprintf(stderr, "Failed to initialize GUI\n");
         return 1;
     }
     
-    // Load image
+    // Carrega a imagem
     if (!gui_load_image(&gui_state, argv[1])) {
         fprintf(stderr, "Failed to load image: %s\n", argv[1]);
         gui_cleanup(&gui_state);
@@ -28,10 +28,10 @@ int main(int argc, char* argv[]) {
     printf("Press 'S' to save current image as output_image.png\n");
     printf("Click the button in the histogram window to toggle equalization\n");
     
-    // Run GUI
+    // Roda a GUI
     gui_run(&gui_state);
     
-    // Cleanup
+    // Limpeza
     gui_cleanup(&gui_state);
     
     printf("Program completed successfully.\n");
