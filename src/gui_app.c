@@ -390,13 +390,14 @@ void gui_draw_texture_fit(SDL_Renderer* ren, SDL_Texture* tex,
     SDL_RenderCopy(ren, tex, NULL, &dst);
 }
 
-void gui_draw_panel_background(SDL_Renderer* r, int w, int h) {
-    if (!r) return;
-
-    // Cabeçalho
-    SDL_Rect header = {0, 0, w, 64};
-    SDL_SetRenderDrawColor(r, 40, 40, 40, 255);
-    SDL_RenderFillRect(r, &header);
+const char* gui_get_brightness_classification(double avg_intensity) {
+    if (avg_intensity < 85) {
+        return "Dark";
+    } else if (avg_intensity < 170) {
+        return "Medium";
+    } else {
+        return "Bright";
+    }
 }
 
 const char* gui_get_contrast_classification(double std_deviation) {
