@@ -1,6 +1,6 @@
 # Detect OS
 ifeq ($(OS),Windows_NT)
-    # Windows settings
+    # Confugurações para Windows
     CC = gcc
     CFLAGS = -Wall -Wextra -std=c99 -g
     LIBS = -lmingw32 -lSDL3 -lSDL3_image -lSDL3_ttf
@@ -9,7 +9,7 @@ ifeq ($(OS),Windows_NT)
     MKDIR = mkdir
     SEP = \\
 else
-    # Unix/Linux/macOS settings
+    # Configurações para Unix/Linux/macOS
     CC = gcc
     CFLAGS = -Wall -Wextra -std=c99 -g
     LIBS = -lSDL3 -lSDL3_image -lSDL3_ttf
@@ -18,7 +18,7 @@ else
     MKDIR = mkdir -p
     SEP = /
     
-    # Check if we're on macOS and add Homebrew paths
+    # Verifica se estamos no macOS e adiciona caminhos do Homebrew
     UNAME_S := $(shell uname -s)
     ifeq ($(UNAME_S),Darwin)
         # macOS with Homebrew paths
@@ -28,20 +28,20 @@ else
     endif
 endif
 
-# Directories
+# Diretórios
 SRCDIR = .
 OBJDIR = obj
 BINDIR = bin
 
-# Source files
+# Arquivos de origem
 SOURCES = main.c image_loader.c image_analysis.c gui.c
 OBJECTS = $(SOURCES:%.c=$(OBJDIR)$(SEP)%.o)
 TARGET = $(BINDIR)$(SEP)image_loader_demo$(TARGET_EXT)
 
-# Default target
+# Alvo padrão
 all: directories $(TARGET)
 
-# Create necessary directories
+# Cria os diretórios necessários 
 directories:
 ifeq ($(OS),Windows_NT)
 	@if not exist "$(OBJDIR)" $(MKDIR) "$(OBJDIR)"
@@ -51,12 +51,12 @@ else
 	@$(MKDIR) $(OBJDIR) $(BINDIR) fonts
 endif
 
-# Build the main executable
+# Constrói a main
 $(TARGET): $(OBJECTS)
 	$(CC) $(OBJECTS) -o $@ $(LIBS)
 	@echo "Build complete: $(TARGET)"
 
-# Compile source files to object files
+# Compila arquivos de origem em arquivos de objeto
 ifeq ($(OS),Windows_NT)
 $(OBJDIR)$(SEP)%.o: $(SRCDIR)$(SEP)%.c
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -65,7 +65,7 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 endif
 
-# Clean build artifacts
+# Limpa artefatos de construção
 clean:
 ifeq ($(OS),Windows_NT)
 	@if exist "$(OBJDIR)" rmdir /S /Q "$(OBJDIR)"
@@ -75,28 +75,28 @@ else
 endif
 	@echo "Clean complete"
 
-# Install SDL3 and SDL3_image (Windows with MSYS2/MinGW)
+# Instala SDL3 e SDL3_image (Windows com MSYS2/MinGW)
 install-deps-windows:
 	pacman -S mingw-w64-x86_64-SDL3 mingw-w64-x86_64-SDL3_image mingw-w64-x86_64-SDL3_ttf
 
-# Install using vcpkg (Windows alternative)
+# Instala usando vcpkg (alternativa para Windows)
 install-deps-vcpkg:
 	vcpkg install sdl3 sdl3-image sdl3-ttf
 
-# Install SDL3 and SDL3_image (Ubuntu/Debian)
+# Instala SDL3 e SDL3_image (Ubuntu/Debian)
 install-deps-ubuntu:
 	sudo apt-get update
 	sudo apt-get install libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev
 
-# Install SDL3 and SDL3_image (macOS with Homebrew)
+# Instala SDL3 e SDL3_image (macOS com Homebrew)
 install-deps-macos:
 	brew install sdl3 sdl3_image sdl3_ttf
 
-# Install SDL3 and SDL3_image (Arch Linux)
+# Instala SDL3 ae SDL3_image (Arch Linux)
 install-deps-arch:
 	sudo pacman -S sdl3 sdl3_image sdl3_ttf
 
-# Run the program with a test image
+# Roda o programa com uma imagem de teste
 test: $(TARGET)
 	@echo "Running with test image (if available)..."
 ifeq ($(OS),Windows_NT)
