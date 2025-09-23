@@ -9,20 +9,20 @@ bool gui_init(GUIState* gui_state) {
         return false;
     }
     
-    // Initialize SDL
+    // Inicializa o SDL
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "SDL could not initialize! SDL Error: %s\n", SDL_GetError());
         return false;
     }
     
-    // Initialize SDL_ttf
+    // Inicializa o SDL_ttf
     if (!TTF_Init()) {
         fprintf(stderr, "SDL_ttf could not initialize! SDL_ttf Error: %s\n", SDL_GetError());
         SDL_Quit();
         return false;
     }
     
-    // Initialize image loader
+    // Inicializa o "image loader"
     if (!image_loader_init()) {
         fprintf(stderr, "Failed to initialize image loader\n");
         TTF_Quit();
@@ -30,17 +30,17 @@ bool gui_init(GUIState* gui_state) {
         return false;
     }
     
-    // Initialize GUI state
+    // Inicializa a GUI state
     memset(gui_state, 0, sizeof(GUIState));
     gui_state->running = true;
     gui_state->is_equalized = false;
     gui_state->button_state = BUTTON_STATE_NORMAL;
     
-    // Load bundled font first, then try system fonts as fallback
+    // Carrega a fonte agrupada primeiro e depois tenta as fontes do sistema como fallback
     gui_state->font = TTF_OpenFont("fonts/DejaVuSans.ttf", 16);
     if (!gui_state->font) {
         printf("Failed to load bundled font! Trying system fonts...\n");
-        // Try system font paths as fallback
+        // Experimenta os caminhos de fonte do sistema como alternativa
         gui_state->font = TTF_OpenFont("/System/Library/Fonts/Arial.ttf", 16);
         if (!gui_state->font) {
             gui_state->font = TTF_OpenFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16);
@@ -65,25 +65,25 @@ bool gui_load_image(GUIState* gui_state, const char* image_path) {
         return false;
     }
     
-    // Load the image
+    // Carrega a Imagem
     ImageLoadError result = load_image(image_path, &gui_state->original_image);
     if (result != IMG_SUCCESS) {
         fprintf(stderr, "Failed to load image: %s\n", get_image_error_string(result));
         return false;
     }
     
-    // Convert to grayscale
+    // Conversão para escala de cinza
     if (!get_grayscale_image(&gui_state->original_image, &gui_state->original_grayscale)) {
         fprintf(stderr, "Failed to convert image to grayscale\n");
         free_image_data(&gui_state->original_image);
         return false;
     }
     
-    // Copy to current grayscale (we'll modify this for equalization)
+    // Copiar para a escala de cinza atual (vamos modificar isso para equalização)
     gui_state->current_grayscale.width = gui_state->original_grayscale.width;
     gui_state->current_grayscale.height = gui_state->original_grayscale.height;
     gui_state->current_grayscale.data_size = gui_state->original_grayscale.data_size;
-    gui_state->current_grayscale.source_filename = NULL; // Don't copy the filename pointer
+    gui_state->current_grayscale.source_filename = NULL; // Não copie o ponteiro do nome do arquivo
     gui_state->current_grayscale.pixels = malloc(gui_state->current_grayscale.data_size);
     if (!gui_state->current_grayscale.pixels) {
         fprintf(stderr, "Failed to allocate memory for current grayscale image\n");
@@ -95,31 +95,31 @@ bool gui_load_image(GUIState* gui_state, const char* image_path) {
            gui_state->original_grayscale.pixels, 
            gui_state->current_grayscale.data_size);
     
-    // Set window dimensions with maximum limits and aspect ratio preservation
-    int max_width = 1200;   // Maximum window width
-    int max_height = 800;   // Maximum window height
+    // Define as dimensões da janela com limites máximos e preservação da proporção
+    int max_width = 1200;   // Largura máxima da janela
+    int max_height = 800;   // Altura máxima da janela
     
     gui_state->main_window_width = gui_state->original_image.width;
     gui_state->main_window_height = gui_state->original_image.height;
     
-    // Scale down if image is too large
+    // Reduz a escala se a imagem for muito grande
     if (gui_state->main_window_width > max_width || gui_state->main_window_height > max_height) {
         double scale_x = (double)max_width / gui_state->main_window_width;
         double scale_y = (double)max_height / gui_state->main_window_height;
-        double scale = (scale_x < scale_y) ? scale_x : scale_y; // Use smaller scale to fit both dimensions
+        double scale = (scale_x < scale_y) ? scale_x : scale_y; // Usa uma escala menor para ajustar ambas as dimensões
         
         gui_state->main_window_width = (int)(gui_state->main_window_width * scale);
         gui_state->main_window_height = (int)(gui_state->main_window_height * scale);
     }
     
-    // Create main window
+    // Criação da janela Principal
     gui_state->main_window = SDL_CreateWindow(
         "Image Viewer",
         gui_state->main_window_width, gui_state->main_window_height,
         SDL_WINDOW_RESIZABLE
     );
     
-    // Bring main window to front
+    // Traz a janela principal para a frente
     if (gui_state->main_window) {
         SDL_RaiseWindow(gui_state->main_window);
     }
@@ -132,14 +132,14 @@ bool gui_load_image(GUIState* gui_state, const char* image_path) {
         return false;
     }
     
-    // Create histogram window
+    // Cria a Janela de Histograma
     gui_state->histogram_window = SDL_CreateWindow(
         "Histogram & Controls",
         HISTOGRAM_WINDOW_WIDTH, HISTOGRAM_WINDOW_HEIGHT,
         SDL_WINDOW_RESIZABLE
     );
     
-    // Bring histogram window to front
+    // Traz a janela de Histograma para frente
     if (gui_state->histogram_window) {
         SDL_RaiseWindow(gui_state->histogram_window);
     }
@@ -153,7 +153,7 @@ bool gui_load_image(GUIState* gui_state, const char* image_path) {
         return false;
     }
     
-    // Create renderers
+    // Cria renderizadores
     gui_state->main_renderer = SDL_CreateRenderer(gui_state->main_window, NULL);
     gui_state->histogram_renderer = SDL_CreateRenderer(gui_state->histogram_window, NULL);
     
@@ -169,7 +169,7 @@ bool gui_load_image(GUIState* gui_state, const char* image_path) {
         return false;
     }
     
-    // Center windows on screen
+    // Centraliza janelas na tela
     SDL_DisplayID display_id = SDL_GetDisplayForWindow(gui_state->main_window);
     SDL_Rect display_bounds;
     SDL_GetDisplayBounds(display_id, &display_bounds);
@@ -182,10 +182,10 @@ bool gui_load_image(GUIState* gui_state, const char* image_path) {
     int hist_y = main_y;
     SDL_SetWindowPosition(gui_state->histogram_window, hist_x, hist_y);
     
-    // Ensure main window is in front after positioning
+    // Certifica-se de que a janela principal esteja na frente após o posicionamento
     SDL_RaiseWindow(gui_state->main_window);
     
-    // Calculate initial histogram
+    // Calcula o Histograma inicial
     gui_calculate_histogram(&gui_state->current_grayscale, 
                           gui_state->histogram, 
                           &gui_state->avg_intensity, 
@@ -202,7 +202,6 @@ void gui_run(GUIState* gui_state) {
     SDL_Event event;
     
     while (gui_state->running) {
-        // Handle events
         while (SDL_PollEvent(&event)) {
             switch (event.type) {
                 case SDL_EVENT_QUIT:
@@ -223,11 +222,10 @@ void gui_run(GUIState* gui_state) {
             }
         }
         
-        // Render windows
+        // Renderiza janelas
         gui_render_main_window(gui_state);
         gui_render_histogram_window(gui_state);
         
-        // Small delay to prevent excessive CPU usage
         SDL_Delay(16); // ~60 FPS
     }
 }
@@ -237,16 +235,16 @@ void gui_render_main_window(GUIState* gui_state) {
         return;
     }
     
-    // Clear screen
+    // Limpa a tela
     SDL_SetRenderDrawColor(gui_state->main_renderer, 0, 0, 0, 255);
     SDL_RenderClear(gui_state->main_renderer);
     
-    // Create texture from grayscale image
+    // Cria uma textura a partir de uma imagem em tons de cinza
     SDL_Surface* surface = SDL_CreateSurface(gui_state->current_grayscale.width, 
                                            gui_state->current_grayscale.height, 
                                            SDL_PIXELFORMAT_RGB24);
     if (surface) {
-        // Convert grayscale to RGB
+        // Converte a escala de cinza para RGB
         Uint8* pixels = (Uint8*)surface->pixels;
         for (int i = 0; i < gui_state->current_grayscale.width * gui_state->current_grayscale.height; i++) {
             Uint8 gray = gui_state->current_grayscale.pixels[i];
@@ -257,15 +255,15 @@ void gui_render_main_window(GUIState* gui_state) {
         
         SDL_Texture* texture = SDL_CreateTextureFromSurface(gui_state->main_renderer, surface);
         if (texture) {
-            // Calculate scaling to fit window while preserving aspect ratio
+            // Calcula a escala para ajustar à janela, preservando a proporção
             double scale_x = (double)gui_state->main_window_width / gui_state->current_grayscale.width;
             double scale_y = (double)gui_state->main_window_height / gui_state->current_grayscale.height;
-            double scale = (scale_x < scale_y) ? scale_x : scale_y; // Use smaller scale to fit both dimensions
+            double scale = (scale_x < scale_y) ? scale_x : scale_y; // Usa uma escala menor para ajustar ambas as dimensões
             
             int scaled_width = (int)(gui_state->current_grayscale.width * scale);
             int scaled_height = (int)(gui_state->current_grayscale.height * scale);
             
-            // Center the image in the window
+            // Centraliza a imagem na janela
             int offset_x = (gui_state->main_window_width - scaled_width) / 2;
             int offset_y = (gui_state->main_window_height - scaled_height) / 2;
             
@@ -288,17 +286,17 @@ void gui_render_histogram_window(GUIState* gui_state) {
         return;
     }
     
-    // Clear screen
+    // Limpa a tela
     SDL_SetRenderDrawColor(gui_state->histogram_renderer, 240, 240, 240, 255);
     SDL_RenderClear(gui_state->histogram_renderer);
     
-    // Draw histogram
+    // Desenha o Histograma
     int hist_x = 50;
     int hist_y = 50;
     int hist_width = HISTOGRAM_WIDTH;
     int hist_height = HISTOGRAM_HEIGHT;
     
-    // Find maximum histogram value for scaling
+    // Encontra o valor máximo do histograma para a escala
     int max_count = 0;
     for (int i = 0; i < 256; i++) {
         if (gui_state->histogram[i] > max_count) {
@@ -307,7 +305,7 @@ void gui_render_histogram_window(GUIState* gui_state) {
     }
     
     if (max_count > 0) {
-        // Draw histogram bars
+        // Desenha as barras do histograma
         SDL_SetRenderDrawColor(gui_state->histogram_renderer, 100, 150, 200, 255);
         for (int i = 0; i < 256; i++) {
             int bar_height = (int)((double)gui_state->histogram[i] / max_count * hist_height);
@@ -321,16 +319,16 @@ void gui_render_histogram_window(GUIState* gui_state) {
         }
     }
     
-    // Draw histogram border
+    // Desenha as bordas do Histograma
     SDL_SetRenderDrawColor(gui_state->histogram_renderer, 0, 0, 0, 255);
     SDL_FRect border = {hist_x, hist_y, hist_width, hist_height};
     SDL_RenderRect(gui_state->histogram_renderer, &border);
     
-    // Draw button
+    // Desenha o botão
     int button_x = (HISTOGRAM_WINDOW_WIDTH - BUTTON_WIDTH) / 2;
     int button_y = hist_y + hist_height + 30;
     
-    // Button colors based on state
+    // Cores do botão de acordo com o estado atual
     switch (gui_state->button_state) {
         case BUTTON_STATE_NORMAL:
             SDL_SetRenderDrawColor(gui_state->histogram_renderer, 100, 150, 255, 255);
@@ -346,11 +344,11 @@ void gui_render_histogram_window(GUIState* gui_state) {
     SDL_FRect button_rect = {button_x, button_y, BUTTON_WIDTH, BUTTON_HEIGHT};
     SDL_RenderFillRect(gui_state->histogram_renderer, &button_rect);
     
-    // Button border
+    // Bordas do botão
     SDL_SetRenderDrawColor(gui_state->histogram_renderer, 0, 0, 0, 255);
     SDL_RenderRect(gui_state->histogram_renderer, &button_rect);
     
-    // Draw text information
+    // Desenha a informação de texto
     if (gui_state->font) {
         char info_text[256];
         snprintf(info_text, sizeof(info_text), 
@@ -372,7 +370,7 @@ void gui_render_histogram_window(GUIState* gui_state) {
             SDL_DestroySurface(text_surface);
         }
         
-        // Button text
+        // Texto do Botão
         const char* button_text = gui_state->is_equalized ? "Original" : "Equalize";
         SDL_Surface* button_text_surface = TTF_RenderText_Blended(gui_state->font, button_text, strlen(button_text),
                                                                 (SDL_Color){255, 255, 255, 255});
@@ -403,10 +401,10 @@ void gui_calculate_histogram(const GrayscaleImage* grayscale_image,
         return;
     }
     
-    // Initialize histogram
+    // Inicializa o Histograma
     memset(histogram, 0, 256 * sizeof(int));
     
-    // Calculate histogram and average
+    // Calcula o histograma e a média
     double sum = 0.0;
     int total_pixels = grayscale_image->width * grayscale_image->height;
     
@@ -418,7 +416,7 @@ void gui_calculate_histogram(const GrayscaleImage* grayscale_image,
     
     *avg_intensity = sum / total_pixels;
     
-    // Calculate standard deviation
+    // Calcula o desvio padrão
     double variance_sum = 0.0;
     for (int i = 0; i < total_pixels; i++) {
         double diff = grayscale_image->pixels[i] - *avg_intensity;
@@ -432,7 +430,7 @@ void gui_equalize_histogram(GUIState* gui_state) {
         return;
     }
     
-    // Calculate cumulative distribution function
+    // Calcula a função de distribuição cumulativa
     int cdf[256];
     int total_pixels = gui_state->current_grayscale.width * gui_state->current_grayscale.height;
     
@@ -441,7 +439,7 @@ void gui_equalize_histogram(GUIState* gui_state) {
         cdf[i] = cdf[i-1] + gui_state->histogram[i];
     }
     
-    // Apply histogram equalization
+    // Aplica a equalização do Histograma
     for (int i = 0; i < total_pixels; i++) {
         Uint8 old_value = gui_state->current_grayscale.pixels[i];
         Uint8 new_value = (Uint8)((double)cdf[old_value] / total_pixels * 255);
@@ -450,7 +448,7 @@ void gui_equalize_histogram(GUIState* gui_state) {
     
     gui_state->is_equalized = true;
     
-    // Recalculate histogram
+    // Recalcula o Histograma
     gui_calculate_histogram(&gui_state->current_grayscale, 
                           gui_state->histogram, 
                           &gui_state->avg_intensity, 
@@ -462,14 +460,14 @@ void gui_revert_image(GUIState* gui_state) {
         return;
     }
     
-    // Copy original grayscale back to current
+    // Copia a escala de cinza original de volta para a atual
     memcpy(gui_state->current_grayscale.pixels, 
            gui_state->original_grayscale.pixels, 
            gui_state->current_grayscale.data_size);
     
     gui_state->is_equalized = false;
     
-    // Recalculate histogram
+    // Recalcula o Histograma
     gui_calculate_histogram(&gui_state->current_grayscale, 
                           gui_state->histogram, 
                           &gui_state->avg_intensity, 
@@ -489,7 +487,7 @@ void gui_handle_mouse_event(GUIState* gui_state, const SDL_Event* event) {
         return;
     }
     
-    // Check if mouse is over histogram window
+    // Verifica se o mouse está sobre a janela do histograma
     SDL_WindowID window_id = SDL_GetWindowID(gui_state->histogram_window);
     if (event->button.windowID != window_id && event->motion.windowID != window_id) {
         return;
@@ -504,11 +502,11 @@ void gui_handle_mouse_event(GUIState* gui_state, const SDL_Event* event) {
         mouse_y = event->motion.y;
     }
     
-    // Button position
+    // Posição do botão
     int button_x = (HISTOGRAM_WINDOW_WIDTH - BUTTON_WIDTH) / 2;
     int button_y = 50 + HISTOGRAM_HEIGHT + 30;
     
-    // Check if mouse is over button
+    // Verifica se o mouse está sobre o botão
     bool mouse_over_button = (mouse_x >= button_x && mouse_x <= button_x + BUTTON_WIDTH &&
                              mouse_y >= button_y && mouse_y <= button_y + BUTTON_HEIGHT);
     
@@ -530,9 +528,9 @@ void gui_handle_mouse_event(GUIState* gui_state, const SDL_Event* event) {
             
         case SDL_EVENT_MOUSE_BUTTON_UP:
             if (gui_state->button_pressed && event->button.button == SDL_BUTTON_LEFT) {
-                // Only trigger if mouse is still over button
+                // Funciona apenas se o mouse estiver sobre o botão
                 if (mouse_over_button) {
-                    // Toggle equalization
+                    // Começa a Equalização
                     if (gui_state->is_equalized) {
                         gui_revert_image(gui_state);
                     } else {
@@ -571,7 +569,7 @@ void gui_cleanup(GUIState* gui_state) {
         return;
     }
     
-    // Free grayscale images (only if they have valid data)
+    // Libera as imagens em escala cinza, caso elas tenham dados válidos
     if (gui_state->current_grayscale.pixels) {
         free_grayscale_image(&gui_state->current_grayscale);
         memset(&gui_state->current_grayscale, 0, sizeof(GrayscaleImage));
@@ -581,13 +579,13 @@ void gui_cleanup(GUIState* gui_state) {
         memset(&gui_state->original_grayscale, 0, sizeof(GrayscaleImage));
     }
     
-    // Free original image (only if it has valid data)
+    // Libera a imagem original caso ela tenha dados válidos
     if (gui_state->original_image.surface) {
         free_image_data(&gui_state->original_image);
         memset(&gui_state->original_image, 0, sizeof(ImageData));
     }
     
-    // Destroy renderers
+    // Destroi os renderizadores
     if (gui_state->main_renderer) {
         SDL_DestroyRenderer(gui_state->main_renderer);
         gui_state->main_renderer = NULL;
@@ -597,7 +595,7 @@ void gui_cleanup(GUIState* gui_state) {
         gui_state->histogram_renderer = NULL;
     }
     
-    // Destroy windows
+    // Destroi as janelas
     if (gui_state->main_window) {
         SDL_DestroyWindow(gui_state->main_window);
         gui_state->main_window = NULL;
@@ -607,7 +605,7 @@ void gui_cleanup(GUIState* gui_state) {
         gui_state->histogram_window = NULL;
     }
     
-    // Close font
+    // Fecha a fonte
     if (gui_state->font) {
         TTF_CloseFont(gui_state->font);
         gui_state->font = NULL;
