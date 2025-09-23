@@ -5,7 +5,7 @@
 #include <SDL3_image/SDL_image.h>
 #include <stdbool.h>
 
-// Error codes for image loading operations
+// Códigos de erro para operações de carregamento de imagens
 typedef enum {
     IMG_SUCCESS = 0,
     IMG_ERROR_FILE_NOT_FOUND,
@@ -15,7 +15,7 @@ typedef enum {
     IMG_ERROR_UNKNOWN
 } ImageLoadError;
 
-// Structure to hold image data and metadata
+// Estrutura para armazenar dados de imagem e metadados
 typedef struct {
     SDL_Surface* surface;
     int width;
