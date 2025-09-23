@@ -13,10 +13,38 @@ typedef struct {
     int panel_w,   panel_h;
 } GuiApp;
 
-bool gui_init(GuiApp* app, const char* title_image, const char* title_panel,
-              int img_w, int img_h, int panel_w, int panel_h);
+/**
+ * Initialize the GUI system
+ * @param gui_state Pointer to GUI state structure
+ * @return true on success, false on failure
+ */
+bool gui_init(GUIState* gui_state);
 
-void gui_shutdown(GuiApp* app);
+/**
+ * Load an image and set up the GUI windows
+ * @param gui_state Pointer to GUI state structure
+ * @param image_path Path to the image file
+ * @return true on success, false on failure
+ */
+bool gui_load_image(GUIState* gui_state, const char* image_path);
+
+/**
+ * Main GUI event loop
+ * @param gui_state Pointer to GUI state structure
+ */
+void gui_run(GUIState* gui_state);
+
+/**
+ * Render the main window with the current image
+ * @param gui_state Pointer to GUI state structure
+ */
+void gui_render_main_window(GUIState* gui_state);
+
+/**
+ * Render the histogram window with histogram and button
+ * @param gui_state Pointer to GUI state structure
+ */
+void gui_render_histogram_window(GUIState* gui_state);
 
 /* ADICIONE ESTES PROTÓTIPOS */
 SDL_Texture* gui_make_texture_from_surface(SDL_Renderer* ren, SDL_Surface* surf);
