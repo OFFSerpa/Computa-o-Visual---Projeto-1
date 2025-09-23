@@ -7,7 +7,7 @@
 #include "image_loader.h"
 #include "image_analysis.h"
 
-// GUI window dimensions
+// Dimensões da janela GUI
 #define HISTOGRAM_WINDOW_WIDTH 400
 #define HISTOGRAM_WINDOW_HEIGHT 500
 #define BUTTON_WIDTH 150
@@ -15,14 +15,14 @@
 #define HISTOGRAM_WIDTH 300
 #define HISTOGRAM_HEIGHT 200
 
-// Button states
+// Estados do botão
 typedef enum {
     BUTTON_STATE_NORMAL,
     BUTTON_STATE_HOVER,
     BUTTON_STATE_PRESSED
 } ButtonState;
 
-// GUI state structure
+// Estrutura de estados da GUI
 typedef struct {
     SDL_Window* main_window;
     SDL_Window* histogram_window;
@@ -30,26 +30,26 @@ typedef struct {
     SDL_Renderer* histogram_renderer;
     TTF_Font* font;
     
-    // Image data
+    // dados da imagem
     ImageData original_image;
     GrayscaleImage current_grayscale;
     GrayscaleImage original_grayscale;
     bool is_equalized;
     
-    // Histogram data
+    // dados do Histograma
     int histogram[256];
     double avg_intensity;
     double std_deviation;
     
-    // Button state
+    // estado do botão
     ButtonState button_state;
     bool button_pressed;
     
-    // Window dimensions
+    // dimensões da janela
     int main_window_width;
     int main_window_height;
     
-    // Running state
+    // Estado da execução
     bool running;
 } GUIState;
 
