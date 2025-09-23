@@ -3,7 +3,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#include <SDL2/SDL_image.h>
 
 bool analyze_image(const ImageData* image_data, ImageAnalysis* analysis) {
     if (!image_data || !image_data->surface || !analysis) {
@@ -287,14 +286,9 @@ bool save_grayscale_image(const GrayscaleImage* grayscale_image, const char* out
     }
     
     // Create SDL surface from grayscale data
-    SDL_Surface* surface = SDL_CreateRGBSurface(0, 
-                                               grayscale_image->width, 
-                                               grayscale_image->height, 
-                                               24, // 24-bit RGB
-                                               0x000000FF, // R mask
-                                               0x0000FF00, // G mask  
-                                               0x00FF0000, // B mask
-                                               0);         // No alpha
+    SDL_Surface* surface = SDL_CreateSurface(grayscale_image->width, 
+                                            grayscale_image->height, 
+                                            SDL_PIXELFORMAT_RGB24);
     
     if (!surface) {
         printf("Erro ao criar superficie SDL: %s\n", SDL_GetError());
@@ -323,15 +317,15 @@ bool save_grayscale_image(const GrayscaleImage* grayscale_image, const char* out
     SDL_UnlockSurface(surface);
     
     // Save as PNG
-    int result = IMG_SavePNG(surface, output_path);
+    bool result = IMG_SavePNG(surface, output_path);
     
-    SDL_FreeSurface(surface);
+    SDL_DestroySurface(surface);
     
-    if (result == 0) {
+    if (result) {
         printf("Imagem em escala de cinza salva: %s\n", output_path);
         return true;
     } else {
-        printf("Erro ao salvar imagem: %s\n", IMG_GetError());
+        printf("Erro ao salvar imagem: %s\n", SDL_GetError());
         return false;
     }
 }

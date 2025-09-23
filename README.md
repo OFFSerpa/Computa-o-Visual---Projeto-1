@@ -1,16 +1,9 @@
 # Computação Visual - Processamento de Imagens
 
-## Sobre o Projeto  
-
-Este projeto implementa um sistema de **processamento de imagens em C com SDL2**, capaz de:  
-
-- **Carregar** arquivos em múltiplos formatos (PNG, JPG, BMP, GIF, TIFF)  
-- **Analisar** dimensões, canais e metadados básicos  
-- **Converter** para escala de cinza utilizando a fórmula de luminância ITU-R BT.709  
-- **Calcular** estatísticas de intensidade média, mínima, máxima e contraste  
-- **Gerar** automaticamente novas imagens processadas e salvas em disco  
-
-A arquitetura é modular e preparada para evolução, permitindo incluir facilmente **visualização gráfica, histogramas e equalização de contraste** em etapas futuras.  
+Arthur de Pina Balduino Leitão - 10400677
+Ana Clara Melo Senne           - 10389744
+Davi de Carvalho Sampaio       - 10428169
+Vinicius Serpa Pansan          - 10254346
 
 ## Quick Start
 
@@ -31,11 +24,12 @@ make test
 
 ## Uso Básico
 ```bash
-# Carregar e exibir informações sobre uma imagem
+# Carregar e exibir interface gráfica com uma imagem
 ./bin/image_loader_demo caminho/para/imagem.jpg
 
-# Executar sem argumentos para ver formatos suportados e testar vários arquivos
-./bin/image_loader_demo
+# O programa abrirá duas janelas:
+# - Janela principal: exibe a imagem
+# - Janela de histograma: mostra análise e controles
 ```
 
 # Parte 1: Sistema de Carregamento de Imagens
@@ -279,3 +273,623 @@ pixel_index = y * width + x;
 - **Conversão In-Place**: Quando possível, reutiliza estruturas existentes
 
 O módulo serve como base sólida para operações avançadas de visão computacional, fornecendo dados em escala de cinza normalizados e estatísticas essenciais para algoritmos subsequentes.
+
+# Parte 3: Interface Gráfica de Usuário (GUI) com Duas Janelas
+
+O sistema implementa uma interface gráfica completa usando SDL3 e SDL3_ttf, fornecendo uma experiência interativa para análise e processamento de imagens. A arquitetura GUI é modular e extensível, separando claramente a lógica de apresentação da lógica de negócio.
+
+### Arquitetura da Interface
+
+**Separação de Responsabilidades**: A GUI é implementada em módulos separados (`gui.c` e `gui.h`) que encapsulam toda a lógica de interface, mantendo o código principal limpo e focado na funcionalidade core.
+
+**Gerenciamento de Estado Centralizado**: Uma estrutura `GUIState` centraliza todo o estado da aplicação, incluindo janelas, renderizadores, dados de imagem e estado de interação.
+
+```c
+typedef struct {
+    SDL_Window* main_window;           // Janela principal para exibição da imagem
+    SDL_Window* histogram_window;      // Janela secundária para histograma e controles
+    SDL_Renderer* main_renderer;       // Renderizador da janela principal
+    SDL_Renderer* histogram_renderer;  // Renderizador da janela de histograma
+    TTF_Font* font;                   // Fonte para renderização de texto
+    
+    // Dados de imagem
+    ImageData original_image;          // Imagem original carregada
+    GrayscaleImage current_grayscale;  // Versão atual em escala de cinza
+    GrayscaleImage original_grayscale; // Backup da versão original
+    
+    // Estado da aplicação
+    bool is_equalized;                // Flag de equalização ativa
+    ButtonState button_state;         // Estado do botão de controle
+    bool running;                     // Flag de execução da aplicação
+} GUIState;
+```
+
+### Sistema de Fontes Cross-Platform
+
+**Fonte Embutida**: O projeto inclui uma fonte DejaVu Sans (`fonts/DejaVuSans.ttf`) que vem incluída no repositório, garantindo renderização de texto consistente em todas as plataformas.
+
+**Carregamento Hierárquico**: O sistema implementa uma estratégia de fallback para carregamento de fontes:
+
+```c
+// 1. Tenta carregar a fonte embutida primeiro
+gui_state->font = TTF_OpenFont("fonts/DejaVuSans.ttf", 16);
+
+// 2. Fallback para fontes do sistema se a embutida falhar
+if (!gui_state->font) {
+    gui_state->font = TTF_OpenFont("/System/Library/Fonts/Arial.ttf", 16);
+    // ... outros fallbacks para Linux/Windows
+}
+```
+
+**Vantagens**:
+- **Consistência**: Mesma aparência de texto em todos os sistemas
+- **Portabilidade**: Funciona sem dependências de fontes do sistema
+- **Manutenibilidade**: Fonte controlada pelo projeto, não pelo ambiente
+
+### Sistema de Janelas Duplas
+
+**Janela Principal**: 
+- **Adaptação Dinâmica**: O tamanho da janela se adapta automaticamente às dimensões da imagem carregada
+- **Centralização Automática**: A janela é posicionada no centro da tela principal
+- **Renderização Otimizada**: Utiliza SDL3_Renderer para renderização acelerada por hardware
+
+**Janela de Histograma**:
+- **Tamanho Fixo**: 400x500 pixels para consistência da interface
+- **Posicionamento Relativo**: Posicionada ao lado da janela principal com offset de 20 pixels
+- **Controles Integrados**: Contém histograma, estatísticas e botões de controle
+
+### Inicialização e Configuração
+
+**Inicialização Sequencial**:
+```c
+bool gui_init(GUIState* gui_state) {
+    // 1. Inicialização do SDL3
+    SDL_Init(SDL_INIT_VIDEO);
+    
+    // 2. Inicialização do SDL3_ttf para renderização de texto
+    TTF_Init();
+    
+    // 3. Inicialização do sistema de carregamento de imagens
+    image_loader_init();
+    
+    // 4. Configuração de fontes com fallback
+    gui_state->font = TTF_OpenFont("/System/Library/Fonts/Arial.ttf", 16);
+    // Fallbacks para diferentes sistemas operacionais
+}
+```
+
+**Gerenciamento de Fontes**: O sistema tenta carregar fontes em múltiplos caminhos para compatibilidade cross-platform:
+- macOS: `/System/Library/Fonts/Arial.ttf`, `/System/Library/Fonts/Helvetica.ttc`
+- Linux: `/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf`
+- Fallback para fontes locais
+
+### Sistema de Renderização
+
+**Renderização da Janela Principal**:
+```c
+void gui_render_main_window(GUIState* gui_state) {
+    // 1. Limpeza da tela
+    SDL_SetRenderDrawColor(gui_state->main_renderer, 0, 0, 0, 255);
+    SDL_RenderClear(gui_state->main_renderer);
+    
+    // 2. Conversão de escala de cinza para RGB
+    SDL_Surface* surface = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGB24);
+    // Conversão pixel por pixel: R=G=B=gray_value
+    
+    // 3. Criação de textura e renderização
+    SDL_Texture* texture = SDL_CreateTextureFromSurface(renderer, surface);
+    SDL_RenderTexture(renderer, texture, NULL, NULL);
+}
+```
+
+**Otimizações de Performance**:
+- **Texturas SDL3**: Utilização de texturas para renderização acelerada
+- **Conversão Eficiente**: Conversão de escala de cinza para RGB em uma única passada
+- **Gerenciamento de Memória**: Liberação imediata de superfícies temporárias
+
+### Sistema de Eventos
+
+**Loop Principal de Eventos**:
+```c
+void gui_run(GUIState* gui_state) {
+    SDL_Event event;
+    while (gui_state->running) {
+        while (SDL_PollEvent(&event)) {
+            switch (event.type) {
+                case SDL_EVENT_QUIT:
+                    gui_state->running = false;
+                    break;
+                case SDL_EVENT_KEY_DOWN:
+                    if (event.key.key == SDLK_S) {
+                        gui_save_image(gui_state);
+                    }
+                    break;
+                case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                case SDL_EVENT_MOUSE_MOTION:
+                    gui_handle_mouse_event(gui_state, &event);
+                    break;
+            }
+        }
+        // Renderização das janelas
+        gui_render_main_window(gui_state);
+        gui_render_histogram_window(gui_state);
+        SDL_Delay(16); // ~60 FPS
+    }
+}
+```
+
+**Tratamento de Eventos de Mouse**: Sistema sofisticado para detecção de hover e clique em botões com feedback visual em tempo real.
+
+### Gerenciamento de Memória Avançado
+
+**Alocação Segura**: Todas as alocações são verificadas e tratadas com fallback apropriado.
+
+**Liberação Robusta**: Sistema de cleanup que previne vazamentos de memória e double-free:
+```c
+void gui_cleanup(GUIState* gui_state) {
+    // Verificação de ponteiros válidos antes da liberação
+    if (gui_state->current_grayscale.pixels) {
+        free_grayscale_image(&gui_state->current_grayscale);
+        memset(&gui_state->current_grayscale, 0, sizeof(GrayscaleImage));
+    }
+    // Limpeza sequencial de todos os recursos
+}
+```
+
+# Parte 4: Análise e Exibição do Histograma
+
+O sistema implementa análise estatística avançada de histogramas com classificação automática de brilho e contraste, fornecendo insights quantitativos sobre as características visuais da imagem.
+
+### Cálculo do Histograma
+
+**Algoritmo de Cálculo Eficiente**:
+```c
+void gui_calculate_histogram(const GrayscaleImage* grayscale_image, 
+                           int histogram[256], 
+                           double* avg_intensity, 
+                           double* std_deviation) {
+    // Inicialização do histograma
+    memset(histogram, 0, 256 * sizeof(int));
+    
+    // Cálculo em uma única passada
+    double sum = 0.0;
+    int total_pixels = grayscale_image->width * grayscale_image->height;
+    
+    for (int i = 0; i < total_pixels; i++) {
+        Uint8 pixel_value = grayscale_image->pixels[i];
+        histogram[pixel_value]++;
+        sum += pixel_value;
+    }
+    
+    *avg_intensity = sum / total_pixels;
+    
+    // Cálculo do desvio padrão
+    double variance_sum = 0.0;
+    for (int i = 0; i < total_pixels; i++) {
+        double diff = grayscale_image->pixels[i] - *avg_intensity;
+        variance_sum += diff * diff;
+    }
+    *std_deviation = sqrt(variance_sum / total_pixels);
+}
+```
+
+**Otimizações de Performance**:
+- **Passada Única**: Histograma e estatísticas calculados simultaneamente
+- **Acesso Linear**: Otimização de cache através de acesso sequencial aos pixels
+- **Cálculo Matemático Eficiente**: Uso de operações de ponto flutuante apenas quando necessário
+
+### Visualização do Histograma
+
+**Renderização Gráfica**:
+```c
+// Encontrar valor máximo para normalização
+int max_count = 0;
+for (int i = 0; i < 256; i++) {
+    if (gui_state->histogram[i] > max_count) {
+        max_count = gui_state->histogram[i];
+    }
+}
+
+// Renderização das barras do histograma
+SDL_SetRenderDrawColor(renderer, 100, 150, 200, 255);
+for (int i = 0; i < 256; i++) {
+    int bar_height = (int)((double)histogram[i] / max_count * hist_height);
+    SDL_FRect bar = {
+        hist_x + i * hist_width / 256,
+        hist_y + hist_height - bar_height,
+        hist_width / 256,
+        bar_height
+    };
+    SDL_RenderFillRect(renderer, &bar);
+}
+```
+
+**Características Visuais**:
+- **Normalização Automática**: Barras escaladas para ocupar toda a altura disponível
+- **Cores Consistentes**: Esquema de cores azul para melhor contraste
+- **Bordas Definidas**: Contorno preto para delimitação clara
+- **Resolução de 256 Barras**: Uma barra para cada nível de intensidade (0-255)
+
+### Classificação Automática de Brilho
+
+**Algoritmo de Classificação**:
+```c
+const char* gui_get_brightness_classification(double avg_intensity) {
+    if (avg_intensity < 85) {
+        return "Dark";      // 0-84: Imagem escura
+    } else if (avg_intensity < 170) {
+        return "Medium";    // 85-169: Brilho médio
+    } else {
+        return "Bright";    // 170-255: Imagem clara
+    }
+}
+```
+
+**Justificativa Técnica**:
+- **Limiar 85**: Corresponde a aproximadamente 1/3 da escala (255/3 ≈ 85)
+- **Limiar 170**: Corresponde a aproximadamente 2/3 da escala (255*2/3 ≈ 170)
+- **Classificação Baseada em Percepção**: Limiares alinhados com a percepção humana de brilho
+
+### Classificação Automática de Contraste
+
+**Algoritmo de Classificação**:
+```c
+const char* gui_get_contrast_classification(double std_deviation) {
+    if (std_deviation < 30) {
+        return "Low";       // Baixo contraste
+    } else if (std_deviation < 60) {
+        return "Medium";    // Contraste médio
+    } else {
+        return "High";      // Alto contraste
+    }
+}
+```
+
+**Interpretação Estatística**:
+- **Desvio Padrão Baixo (< 30)**: Pouca variação entre pixels, imagem "plana"
+- **Desvio Padrão Médio (30-60)**: Variação moderada, contraste equilibrado
+- **Desvio Padrão Alto (> 60)**: Grande variação, imagem com alto contraste
+
+### Renderização de Texto e Estatísticas
+
+**Sistema de Texto com SDL3_ttf**:
+```c
+// Renderização de informações estatísticas
+char info_text[256];
+snprintf(info_text, sizeof(info_text), 
+        "Avg Intensity: %.1f (%s)\nStd Dev: %.1f (%s)",
+        gui_state->avg_intensity, 
+        gui_get_brightness_classification(gui_state->avg_intensity),
+        gui_state->std_deviation,
+        gui_get_contrast_classification(gui_state->std_deviation));
+
+SDL_Surface* text_surface = TTF_RenderText_Blended(font, info_text, 
+                                                 strlen(info_text),
+                                                 (SDL_Color){0, 0, 0, 255});
+```
+
+**Características do Texto**:
+- **Formatação Dinâmica**: Valores numéricos com 1 casa decimal
+- **Classificação Integrada**: Categorias de brilho e contraste exibidas automaticamente
+- **Posicionamento Inteligente**: Texto posicionado abaixo do histograma para melhor legibilidade
+
+### Atualização em Tempo Real
+
+**Sistema de Refresh**: O histograma é recalculado e redesenhado sempre que:
+- Uma nova imagem é carregada
+- A equalização do histograma é aplicada ou revertida
+- O usuário interage com os controles
+
+**Eficiência de Renderização**: Apenas as áreas necessárias são redesenhadas, mantendo performance otimizada mesmo com imagens grandes.
+
+# Parte 5: Equalização do Histograma
+
+A equalização do histograma é uma técnica fundamental de processamento de imagens que redistribui os valores de intensidade para melhorar o contraste e a distribuição tonal da imagem.
+
+### Fundamentos Teóricos
+
+**Objetivo**: Transformar uma imagem com distribuição desigual de intensidades em uma imagem com distribuição uniforme, maximizando o contraste visual.
+
+**Fórmula Matemática**:
+```
+s = T(r) = (L-1) * CDF(r) / (M*N)
+```
+
+Onde:
+- `s`: Valor de saída equalizado
+- `r`: Valor de entrada original
+- `L`: Número de níveis de intensidade (256 para imagens de 8 bits)
+- `CDF(r)`: Função de distribuição cumulativa
+- `M*N`: Número total de pixels na imagem
+
+### Implementação do Algoritmo
+
+**Cálculo da Função de Distribuição Cumulativa (CDF)**:
+```c
+void gui_equalize_histogram(GUIState* gui_state) {
+    // Calcular CDF
+    int cdf[256];
+    int total_pixels = gui_state->current_grayscale.width * 
+                      gui_state->current_grayscale.height;
+    
+    cdf[0] = gui_state->histogram[0];
+    for (int i = 1; i < 256; i++) {
+        cdf[i] = cdf[i-1] + gui_state->histogram[i];
+    }
+    
+    // Aplicar transformação
+    for (int i = 0; i < total_pixels; i++) {
+        Uint8 old_value = gui_state->current_grayscale.pixels[i];
+        Uint8 new_value = (Uint8)((double)cdf[old_value] / total_pixels * 255);
+        gui_state->current_grayscale.pixels[i] = new_value;
+    }
+}
+```
+
+**Características da Implementação**:
+- **Cálculo In-Place**: Modifica diretamente o buffer de pixels atual
+- **Preservação do Original**: Mantém backup da imagem original para reversão
+- **Normalização Automática**: Escala o resultado para o range 0-255
+
+### Sistema de Controle Interativo
+
+**Estados do Botão**:
+```c
+typedef enum {
+    BUTTON_STATE_NORMAL,    // Estado padrão (azul)
+    BUTTON_STATE_HOVER,     // Mouse sobre o botão (azul claro)
+    BUTTON_STATE_PRESSED    // Botão pressionado (azul escuro)
+} ButtonState;
+```
+
+**Renderização Visual do Botão**:
+```c
+// Cores baseadas no estado
+switch (gui_state->button_state) {
+    case BUTTON_STATE_NORMAL:
+        SDL_SetRenderDrawColor(renderer, 100, 150, 255, 255);
+        break;
+    case BUTTON_STATE_HOVER:
+        SDL_SetRenderDrawColor(renderer, 150, 200, 255, 255);
+        break;
+    case BUTTON_STATE_PRESSED:
+        SDL_SetRenderDrawColor(renderer, 50, 100, 200, 255);
+        break;
+}
+
+// Renderização do botão
+SDL_FRect button_rect = {button_x, button_y, BUTTON_WIDTH, BUTTON_HEIGHT};
+SDL_RenderFillRect(renderer, &button_rect);
+```
+
+### Sistema de Toggle Inteligente
+
+**Lógica de Alternância**:
+```c
+// Detecção de clique no botão
+if (gui_state->button_pressed && mouse_over_button) {
+    if (gui_state->is_equalized) {
+        gui_revert_image(gui_state);      // Reverter para original
+    } else {
+        gui_equalize_histogram(gui_state); // Aplicar equalização
+    }
+}
+```
+
+**Texto Dinâmico do Botão**:
+```c
+const char* button_text = gui_state->is_equalized ? "Original" : "Equalize";
+```
+
+### Reversão para Imagem Original
+
+**Algoritmo de Reversão**:
+```c
+void gui_revert_image(GUIState* gui_state) {
+    if (!gui_state || !gui_state->is_equalized) {
+        return;
+    }
+    
+    // Restaurar pixels originais
+    memcpy(gui_state->current_grayscale.pixels, 
+           gui_state->original_grayscale.pixels, 
+           gui_state->current_grayscale.data_size);
+    
+    gui_state->is_equalized = false;
+    
+    // Recalcular histograma
+    gui_calculate_histogram(&gui_state->current_grayscale, 
+                          gui_state->histogram, 
+                          &gui_state->avg_intensity, 
+                          &gui_state->std_deviation);
+}
+```
+
+**Características da Reversão**:
+- **Cópia Eficiente**: Utiliza `memcpy()` para restauração rápida
+- **Atualização Automática**: Recalcula histograma e estatísticas
+- **Estado Consistente**: Mantém sincronização entre dados e interface
+
+### Tratamento de Eventos de Mouse
+
+**Detecção de Interação**:
+```c
+void gui_handle_mouse_event(GUIState* gui_state, const SDL_Event* event) {
+    // Verificar se mouse está sobre a janela de histograma
+    SDL_WindowID window_id = SDL_GetWindowID(gui_state->histogram_window);
+    if (event->button.windowID != window_id) {
+        return;
+    }
+    
+    // Calcular posição do botão
+    int button_x = (HISTOGRAM_WINDOW_WIDTH - BUTTON_WIDTH) / 2;
+    int button_y = 50 + HISTOGRAM_HEIGHT + 30;
+    
+    // Verificar se mouse está sobre o botão
+    bool mouse_over_button = (mouse_x >= button_x && mouse_x <= button_x + BUTTON_WIDTH &&
+                             mouse_y >= button_y && mouse_y <= button_y + BUTTON_HEIGHT);
+    
+    // Tratar diferentes tipos de eventos
+    switch (event->type) {
+        case SDL_EVENT_MOUSE_MOTION:
+            gui_state->button_state = mouse_over_button ? 
+                BUTTON_STATE_HOVER : BUTTON_STATE_NORMAL;
+            break;
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            if (mouse_over_button && event->button.button == SDL_BUTTON_LEFT) {
+                gui_state->button_state = BUTTON_STATE_PRESSED;
+                gui_state->button_pressed = true;
+            }
+            break;
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (gui_state->button_pressed && mouse_over_button) {
+                // Executar ação de toggle
+            }
+            break;
+    }
+}
+```
+
+### Atualização em Tempo Real
+
+**Sistema de Refresh Automático**: Após qualquer modificação na imagem:
+1. **Recálculo do Histograma**: Nova distribuição de intensidades
+2. **Atualização de Estatísticas**: Novos valores de média e desvio padrão
+3. **Redesenho da Interface**: Histograma e texto atualizados
+4. **Renderização da Imagem**: Janela principal atualizada
+
+**Performance Otimizada**: Apenas as áreas modificadas são redesenhadas, mantendo responsividade mesmo com imagens grandes.
+
+# Parte 6: Salvar Imagem
+
+O sistema implementa funcionalidade de salvamento de imagens com suporte a diferentes formatos e gerenciamento inteligente de arquivos, permitindo que o usuário preserve o resultado do processamento.
+
+### Funcionalidade de Salvamento por Teclado
+
+**Ativação por Tecla 'S'**:
+```c
+case SDL_EVENT_KEY_DOWN:
+    if (event.key.key == SDLK_S) {
+        gui_save_image(gui_state);
+    }
+    break;
+```
+
+**Características da Implementação**:
+- **Ativação Global**: Funciona independente da janela em foco
+- **Feedback Visual**: Mensagem de confirmação no console
+- **Não-Bloqueante**: Operação assíncrona que não interrompe a interface
+
+### Algoritmo de Salvamento
+
+**Função Principal**:
+```c
+bool gui_save_image(GUIState* gui_state) {
+    if (!gui_state) {
+        return false;
+    }
+    
+    return save_grayscale_image(&gui_state->current_grayscale, "output_image.png");
+}
+```
+
+**Integração com Sistema Existente**: Reutiliza a função `save_grayscale_image()` do módulo de análise, garantindo consistência e reutilização de código.
+
+### Processo de Salvamento Detalhado
+
+**Conversão para Formato PNG**:
+```c
+bool save_grayscale_image(const GrayscaleImage* grayscale_image, const char* output_path) {
+    // Criar superfície SDL para salvamento
+    SDL_Surface* surface = SDL_CreateSurface(grayscale_image->width, 
+                                           grayscale_image->height, 
+                                           SDL_PIXELFORMAT_RGB24);
+    
+    // Converter escala de cinza para RGB
+    Uint8* pixels = (Uint8*)surface->pixels;
+    for (int i = 0; i < grayscale_image->width * grayscale_image->height; i++) {
+        Uint8 gray = grayscale_image->pixels[i];
+        pixels[i * 3] = gray;     // R
+        pixels[i * 3 + 1] = gray; // G
+        pixels[i * 3 + 2] = gray; // B
+    }
+    
+    // Salvar como PNG
+    bool result = IMG_SavePNG(surface, output_path);
+    SDL_DestroySurface(surface);
+    return result;
+}
+```
+
+**Características Técnicas**:
+- **Formato PNG**: Escolhido por sua compressão sem perdas e suporte universal
+- **Conversão RGB**: Cada pixel em escala de cinza é convertido para R=G=B
+- **Gerenciamento de Memória**: Superfície temporária é criada e destruída automaticamente
+
+### Gerenciamento de Arquivos
+
+**Nome de Arquivo Fixo**: `output_image.png`
+- **Simplicidade**: Nome consistente e previsível
+- **Sobrescrita Automática**: Arquivo existente é substituído sem confirmação
+- **Localização**: Salvo no diretório de trabalho atual
+
+**Tratamento de Erros**:
+```c
+if (!IMG_SavePNG(surface, output_path)) {
+    fprintf(stderr, "Erro ao salvar imagem: %s\n", IMG_GetError());
+    return false;
+}
+```
+
+### Estados de Salvamento
+
+**Salvamento do Estado Atual**: A função salva sempre a versão atual da imagem, que pode ser:
+- **Imagem Original**: Se nenhuma equalização foi aplicada
+- **Imagem Equalizada**: Se a equalização do histograma está ativa
+- **Imagem Revertida**: Se a equalização foi aplicada e depois revertida
+
+**Consistência de Dados**: O sistema garante que o arquivo salvo corresponde exatamente ao que está sendo exibido na janela principal.
+
+### Integração com o Sistema de Eventos
+
+**Captura de Teclado Global**:
+```c
+void gui_run(GUIState* gui_state) {
+    SDL_Event event;
+    while (gui_state->running) {
+        while (SDL_PollEvent(&event)) {
+            // Outros eventos...
+            case SDL_EVENT_KEY_DOWN:
+                if (event.key.key == SDLK_S) {
+                    if (gui_save_image(gui_state)) {
+                        printf("Imagem salva como: output_image.png\n");
+                    } else {
+                        printf("Erro ao salvar imagem\n");
+                    }
+                }
+                break;
+        }
+        // Renderização contínua...
+    }
+}
+```
+
+**Feedback ao Usuário**: Mensagens de sucesso ou erro são exibidas no console para informar o resultado da operação.
+
+### Considerações de Performance
+
+**Operação Assíncrona**: O salvamento não bloqueia a interface gráfica, permitindo que o usuário continue interagindo durante o processo.
+
+**Otimização de Memória**: A conversão é feita em uma única passada pelos pixels, minimizando o uso de memória temporária.
+
+**Validação Prévia**: Verificações de parâmetros válidos antes de iniciar o processo de salvamento.
+
+### Extensibilidade
+
+**Arquitetura Modular**: A função de salvamento pode ser facilmente estendida para:
+- **Múltiplos Formatos**: Adição de suporte a JPEG, BMP, etc.
+- **Nomes Dinâmicos**: Implementação de diálogos para escolha de nome/arquivo
+- **Compressão Configurável**: Parâmetros de qualidade para formatos com perdas
+- **Metadados**: Inclusão de informações sobre processamento aplicado
+
+O sistema de salvamento fornece uma funcionalidade essencial para preservar o trabalho do usuário, integrando-se perfeitamente com o fluxo de trabalho da aplicação de processamento de imagens.

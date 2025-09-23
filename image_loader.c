@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <SDL2/SDL_image.h>
 
 // Global flag to track initialization status
 static bool g_initialized = false;
@@ -13,18 +12,13 @@ bool image_loader_init(void) {
     }
     
     // Initialize SDL if not already done
-    if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "SDL could not initialize! SDL Error: %s\n", SDL_GetError());
         return false;
     }
     
-    // Initialize SDL_image with support for PNG, JPG, and BMP
-    int img_flags = IMG_INIT_PNG | IMG_INIT_JPG;
-    if (!(IMG_Init(img_flags) & img_flags)) {
-        fprintf(stderr, "SDL_image could not initialize! SDL_image Error: %s\n", IMG_GetError());
-        SDL_Quit();
-        return false;
-    }
+    // SDL3_image doesn't require explicit initialization
+    // It's automatically initialized when SDL is initialized
     
     g_initialized = true;
     printf("Image loader initialized successfully\n");
@@ -54,11 +48,11 @@ ImageLoadError load_image(const char* filename, ImageData* image_data) {
     // Load the image
     SDL_Surface* loaded_surface = IMG_Load(filename);
     if (!loaded_surface) {
-        fprintf(stderr, "Unable to load image %s! SDL_image Error: %s\n", 
-                filename, IMG_GetError());
+        fprintf(stderr, "Unable to load image %s! SDL Error: %s\n", 
+                filename, SDL_GetError());
         
         // Try to determine the specific error type
-        const char* error = IMG_GetError();
+        const char* error = SDL_GetError();
         if (strstr(error, "Unsupported image format") || 
             strstr(error, "not a") || 
             strstr(error, "Invalid")) {
@@ -71,7 +65,10 @@ ImageLoadError load_image(const char* filename, ImageData* image_data) {
     image_data->surface = loaded_surface;
     image_data->width = loaded_surface->w;
     image_data->height = loaded_surface->h;
-    image_data->channels = loaded_surface->format->BytesPerPixel;
+    
+    // Get bytes per pixel from format details
+    const SDL_PixelFormatDetails* format_details = SDL_GetPixelFormatDetails(loaded_surface->format);
+    image_data->channels = format_details ? format_details->bytes_per_pixel : 0;
     
     // Store filename (make a copy)
     size_t filename_len = strlen(filename) + 1;
@@ -92,7 +89,7 @@ void free_image_data(ImageData* image_data) {
     }
     
     if (image_data->surface) {
-        SDL_FreeSurface(image_data->surface);
+        SDL_DestroySurface(image_data->surface);
         image_data->surface = NULL;
     }
     
@@ -147,7 +144,7 @@ void image_loader_cleanup(void) {
         return;
     }
     
-    IMG_Quit();
+    // SDL3_image doesn't require explicit cleanup
     SDL_Quit();
     g_initialized = false;
     printf("Image loader cleaned up\n");

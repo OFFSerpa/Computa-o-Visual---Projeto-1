@@ -1,7 +1,7 @@
 #ifndef IMAGE_ANALYSIS_H
 #define IMAGE_ANALYSIS_H
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <stdbool.h>
 #include "image_loader.h"
 
