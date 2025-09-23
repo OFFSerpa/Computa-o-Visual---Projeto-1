@@ -11,14 +11,14 @@ bool analyze_image(const ImageData* image_data, ImageAnalysis* analysis) {
     
     SDL_Surface* surface = image_data->surface;
     
-    // Initialize analysis structure
+    // Inicializa a estrutura de análise
     memset(analysis, 0, sizeof(ImageAnalysis));
     analysis->width = surface->w;
     analysis->height = surface->h;
     analysis->min_intensity = 255;
     analysis->max_intensity = 0;
     
-    // Determine color type based on channels
+    // Determina o tipo de cor com base nos canais
     switch (image_data->channels) {
         case 1:
             analysis->color_type = COLOR_TYPE_GRAYSCALE;
@@ -37,7 +37,7 @@ bool analyze_image(const ImageData* image_data, ImageAnalysis* analysis) {
             return false;
     }
     
-    // Check if image is actually grayscale (even if stored as RGB)
+    // Verifica se a imagem está realmente em escala de cinza (mesmo se armazenada como RGB)
     analysis->is_grayscale = is_image_grayscale(image_data);
     
     return true;
@@ -50,12 +50,12 @@ bool is_image_grayscale(const ImageData* image_data) {
     
     SDL_Surface* surface = image_data->surface;
     
-    // If it's already single channel, it's grayscale
+    // Se já for canal único, está em tons de cinza
     if (image_data->channels == 1) {
         return true;
     }
     
-    // For RGB/RGBA images, check if R == G == B for all pixels
+    //Para imagens RGB/RGBA, verifica se R == G == B para todos os pixels
     SDL_LockSurface(surface);
     
     Uint8* pixels = (Uint8*)surface->pixels;
@@ -69,21 +69,21 @@ bool is_image_grayscale(const ImageData* image_data) {
             Uint8 r, g, b;
             
             if (image_data->channels == 3) {
-                // RGB format
+                // Formato RGB
                 r = row[x * 3];
                 g = row[x * 3 + 1];
                 b = row[x * 3 + 2];
             } else if (image_data->channels == 4) {
-                // RGBA format
+                // Formato RGBA
                 r = row[x * 4];
                 g = row[x * 4 + 1];
                 b = row[x * 4 + 2];
-                // We ignore alpha channel for grayscale check
+                // Ignora o canal alfa para verificação de escala de cinza
             } else {
                 break;
             }
             
-            // Check if R == G == B (with small tolerance for compression artifacts)
+            // Verifica se R == G == B (com pequena tolerância para artefatos de compressão)
             if (abs(r - g) > 1 || abs(g - b) > 1 || abs(r - b) > 1) {
                 is_grayscale = false;
             }
@@ -101,19 +101,19 @@ bool convert_to_grayscale(const ImageData* image_data, GrayscaleImage* grayscale
     
     SDL_Surface* surface = image_data->surface;
     
-    // Initialize grayscale image structure
+    // Inicializa a estrutura de imagem em tons de cinza
     memset(grayscale_image, 0, sizeof(GrayscaleImage));
     grayscale_image->width = surface->w;
     grayscale_image->height = surface->h;
     grayscale_image->data_size = surface->w * surface->h;
     
-    // Allocate memory for grayscale pixels
+    // Aloca a memória para pixels em tons de cinza
     grayscale_image->pixels = malloc(grayscale_image->data_size);
     if (!grayscale_image->pixels) {
         return false;
     }
     
-    // Copy filename if available
+    // Copia o nome do arquivo, se disponível
     if (image_data->filename) {
         size_t filename_len = strlen(image_data->filename) + 1;
         grayscale_image->source_filename = malloc(filename_len);
@@ -127,7 +127,7 @@ bool convert_to_grayscale(const ImageData* image_data, GrayscaleImage* grayscale
     Uint8* pixels = (Uint8*)surface->pixels;
     int pitch = surface->pitch;
     
-    // Convert using luminance formula: Y = 0.2125 * R + 0.7154 * G + 0.0721 * B
+    // Converte usando a fórmula de luminância
     for (int y = 0; y < surface->h; y++) {
         Uint8* row = pixels + y * pitch;
         
@@ -138,23 +138,23 @@ bool convert_to_grayscale(const ImageData* image_data, GrayscaleImage* grayscale
                 // Already grayscale
                 grayscale_image->pixels[y * surface->w + x] = row[x];
             } else if (image_data->channels == 3) {
-                // RGB format
+                // Formato RGB
                 r = row[x * 3];
                 g = row[x * 3 + 1];
                 b = row[x * 3 + 2];
                 
-                // Apply luminance formula
+                // Aplica a forma de luminância
                 double gray = 0.2125 * r + 0.7154 * g + 0.0721 * b;
-                grayscale_image->pixels[y * surface->w + x] = (Uint8)(gray + 0.5); // Round to nearest
+                grayscale_image->pixels[y * surface->w + x] = (Uint8)(gray + 0.5); // Arredonda para o mais próximo
             } else if (image_data->channels == 4) {
-                // RGBA format (ignore alpha)
+                // Formato RGBA
                 r = row[x * 4];
                 g = row[x * 4 + 1];
                 b = row[x * 4 + 2];
                 
                 // Apply luminance formula
                 double gray = 0.2125 * r + 0.7154 * g + 0.0721 * b;
-                grayscale_image->pixels[y * surface->w + x] = (Uint8)(gray + 0.5); // Round to nearest
+                grayscale_image->pixels[y * surface->w + x] = (Uint8)(gray + 0.5); // Arredonda para o mais próximo
             }
         }
     }
@@ -170,9 +170,9 @@ bool extract_grayscale(const ImageData* image_data, GrayscaleImage* grayscale_im
         return false;
     }
     
-    // This function handles images that are already grayscale
+    // Essa função manipula imagens que já estão em tons de cinza
     if (image_data->channels != 1) {
-        return false; // Use convert_to_grayscale for color images
+        return false; // Usa convert_to_grayscale para imagens coloridas
     }
     
     return convert_to_grayscale(image_data, grayscale_image);
@@ -183,7 +183,7 @@ bool get_grayscale_image(const ImageData* image_data, GrayscaleImage* grayscale_
         return false;
     }
     
-    // Check if already grayscale
+    // Verifica se já está em escala de cinza
     if (is_image_grayscale(image_data)) {
         printf("Image is already grayscale - extracting pixel data\n");
         return convert_to_grayscale(image_data, grayscale_image);
@@ -218,6 +218,7 @@ bool set_grayscale_pixel(GrayscaleImage* grayscale_image, int x, int y, Uint8 va
     return true;
 }
 
+// Calcula as informações da imagem em escala de cinza
 bool calculate_grayscale_stats(const GrayscaleImage* grayscale_image, ImageAnalysis* analysis) {
     if (!grayscale_image || !grayscale_image->pixels || !analysis) {
         return false;
@@ -266,6 +267,7 @@ void print_image_analysis(const ImageAnalysis* analysis) {
     printf("========================\n");
 }
 
+// Retorna informações da escala de cinza
 void print_grayscale_info(const GrayscaleImage* grayscale_image) {
     if (!grayscale_image) {
         return;
@@ -280,12 +282,13 @@ void print_grayscale_info(const GrayscaleImage* grayscale_image) {
     printf("================================\n");
 }
 
+// Salva a imagem em escala de cinza
 bool save_grayscale_image(const GrayscaleImage* grayscale_image, const char* output_path) {
     if (!grayscale_image || !grayscale_image->pixels || !output_path) {
         return false;
     }
     
-    // Create SDL surface from grayscale data
+    // Cria uma superfície SDL a partir de dados em escala de cinza
     SDL_Surface* surface = SDL_CreateSurface(grayscale_image->width, 
                                             grayscale_image->height, 
                                             SDL_PIXELFORMAT_RGB24);
@@ -297,7 +300,7 @@ bool save_grayscale_image(const GrayscaleImage* grayscale_image, const char* out
     
     SDL_LockSurface(surface);
     
-    // Convert grayscale to RGB (R=G=B for each pixel)
+    // Converte a escala de cinza para RGB
     Uint8* pixels = (Uint8*)surface->pixels;
     int pitch = surface->pitch;
     
@@ -307,7 +310,7 @@ bool save_grayscale_image(const GrayscaleImage* grayscale_image, const char* out
         for (int x = 0; x < grayscale_image->width; x++) {
             Uint8 gray_value = grayscale_image->pixels[y * grayscale_image->width + x];
             
-            // Set R, G, B to the same grayscale value
+            // Coloca R, G e B como o mesmo valor da escala de cinza
             row[x * 3] = gray_value;     // R
             row[x * 3 + 1] = gray_value; // G
             row[x * 3 + 2] = gray_value; // B
@@ -316,7 +319,7 @@ bool save_grayscale_image(const GrayscaleImage* grayscale_image, const char* out
     
     SDL_UnlockSurface(surface);
     
-    // Save as PNG
+    // Salva como um PNG
     bool result = IMG_SavePNG(surface, output_path);
     
     SDL_DestroySurface(surface);
@@ -335,15 +338,15 @@ bool generate_grayscale_filename(const char* original_filename, char* output_buf
         return false;
     }
     
-    // Find the last occurrence of '/' to get just the filename
+    // Encontra a última ocorrência de '/' para obter apenas o nome do arquivo
     const char* filename = strrchr(original_filename, '/');
     if (filename) {
-        filename++; // Skip the '/'
+        filename++; // Pula a '/'
     } else {
-        filename = original_filename; // No path separator found
+        filename = original_filename;
     }
     
-    // Find the last occurrence of '.' to remove extension
+    // Encontra a última ocorrência de '.' para remover a extensão
     const char* extension = strrchr(filename, '.');
     size_t name_length;
     
@@ -352,13 +355,13 @@ bool generate_grayscale_filename(const char* original_filename, char* output_buf
     } else {
         name_length = strlen(filename);
     }
-    
-    // Generate new filename: grayscale_images/original_name_gray.png
+     
+    // Gera um novo nome de arquivo: grayscale_images/original_name_gray.png
     int written = snprintf(output_buffer, buffer_size, "grayscale_images/%.*s_gray.png", 
                           (int)name_length, filename);
     
     if (written < 0 || (size_t)written >= buffer_size) {
-        return false; // Buffer too small or error
+        return false; // Buffer muito pequeno ou erro
     }
     
     return true;
