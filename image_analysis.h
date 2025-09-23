@@ -5,7 +5,7 @@
 #include <stdbool.h>
 #include "image_loader.h"
 
-// Color type classification
+// Classificação por tipo de cor
 typedef enum {
     COLOR_TYPE_GRAYSCALE = 1,
     COLOR_TYPE_RGB = 3,
@@ -13,7 +13,7 @@ typedef enum {
     COLOR_TYPE_UNKNOWN = 0
 } ColorType;
 
-// Structure to hold analysis results
+// Estrutura que guarda os resultados da análise
 typedef struct {
     ColorType color_type;
     bool is_grayscale;
@@ -25,13 +25,13 @@ typedef struct {
     int max_intensity;
 } ImageAnalysis;
 
-// Structure to hold grayscale image data
+// Estrutura que guarda as informações da imagem em escala de cinza
 typedef struct {
-    Uint8* pixels;          // Grayscale pixel data (0-255)
+    Uint8* pixels;          // Informação do pixel em escala de cinza (0-255)
     int width;
     int height;
-    size_t data_size;       // Total bytes allocated
-    char* source_filename;  // Original image filename
+    size_t data_size;       // Número total de bytes alocados
+    char* source_filename;  // Nome original do arquivo de imagem
 } GrayscaleImage;
 
 /**
