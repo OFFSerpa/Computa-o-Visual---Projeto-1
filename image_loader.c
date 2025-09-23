@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Global flag to track initialization status
+// Flag global para rastrear o status de inicialização
 static bool g_initialized = false;
 
 bool image_loader_init(void) {
@@ -11,14 +11,14 @@ bool image_loader_init(void) {
         return true;
     }
     
-    // Initialize SDL if not already done
+    // Inicializa o SDL se ainda não tiver feito isso
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "SDL could not initialize! SDL Error: %s\n", SDL_GetError());
         return false;
     }
     
-    // SDL3_image doesn't require explicit initialization
-    // It's automatically initialized when SDL is initialized
+    // SDL3_image não requer inicialização explícita
+    // É inicializado automaticamente quando o SDL é inicializado
     
     g_initialized = true;
     printf("Image loader initialized successfully\n");
@@ -36,22 +36,22 @@ ImageLoadError load_image(const char* filename, ImageData* image_data) {
         return IMG_ERROR_UNKNOWN;
     }
     
-    // Initialize the image_data structure
+    // Inicializa a estrutura image_data
     memset(image_data, 0, sizeof(ImageData));
     
-    // Check if file exists
+    // Verifica se o arquivo existe
     if (!file_exists(filename)) {
         fprintf(stderr, "File not found: %s\n", filename);
         return IMG_ERROR_FILE_NOT_FOUND;
     }
     
-    // Load the image
+    // Carrega a imagem
     SDL_Surface* loaded_surface = IMG_Load(filename);
     if (!loaded_surface) {
         fprintf(stderr, "Unable to load image %s! SDL Error: %s\n", 
                 filename, SDL_GetError());
         
-        // Try to determine the specific error type
+        // Tenta determinar o tipo de erro específico
         const char* error = SDL_GetError();
         if (strstr(error, "Unsupported image format") || 
             strstr(error, "not a") || 
@@ -61,16 +61,16 @@ ImageLoadError load_image(const char* filename, ImageData* image_data) {
         return IMG_ERROR_UNKNOWN;
     }
     
-    // Store image information
+    // Guarda a informação da imagem
     image_data->surface = loaded_surface;
     image_data->width = loaded_surface->w;
     image_data->height = loaded_surface->h;
     
-    // Get bytes per pixel from format details
+    // Obtém bytes por pixel a partir de detalhes de formato
     const SDL_PixelFormatDetails* format_details = SDL_GetPixelFormatDetails(loaded_surface->format);
     image_data->channels = format_details ? format_details->bytes_per_pixel : 0;
     
-    // Store filename (make a copy)
+    // Armazena nome do arquivo (faz uma cópia)
     size_t filename_len = strlen(filename) + 1;
     image_data->filename = malloc(filename_len);
     if (image_data->filename) {
@@ -98,7 +98,7 @@ void free_image_data(ImageData* image_data) {
         image_data->filename = NULL;
     }
     
-    // Reset other fields
+    // Reinicia outros campos
     image_data->width = 0;
     image_data->height = 0;
     image_data->channels = 0;
@@ -144,7 +144,7 @@ void image_loader_cleanup(void) {
         return;
     }
     
-    // SDL3_image doesn't require explicit cleanup
+    // SDL3_image não requer limpeza explícita
     SDL_Quit();
     g_initialized = false;
     printf("Image loader cleaned up\n");
