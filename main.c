@@ -4,8 +4,8 @@
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
-        printf("Usage: %s <image_file>\n", argv[0]);
-        printf("Supported formats: PNG, JPG, JPEG, BMP, GIF, TIF, TIFF\n");
+        printf("Uso: %s <image_file>\n", argv[0]);
+        printf("Formatos suportados: PNG, JPG, JPEG, BMP, GIF, TIF, TIFF\n");
         return 1;
     }
     
@@ -13,20 +13,20 @@ int main(int argc, char* argv[]) {
     
     // Inicializa a GUI
     if (!gui_init(&gui_state)) {
-        fprintf(stderr, "Failed to initialize GUI\n");
+        fprintf(stderr, "Falha ao iniciar GUI\n");
         return 1;
     }
     
     // Carrega a imagem
     if (!gui_load_image(&gui_state, argv[1])) {
-        fprintf(stderr, "Failed to load image: %s\n", argv[1]);
+        fprintf(stderr, "Falha ao carregar imagem: %s\n", argv[1]);
         gui_cleanup(&gui_state);
         return 1;
     }
     
-    printf("Image loaded successfully: %s\n", argv[1]);
-    printf("Press 'S' to save current image as output_image.png\n");
-    printf("Click the button in the histogram window to toggle equalization\n");
+    printf("Imagem carregada com suceso: %s\n", argv[1]);
+    printf("Pressione S para salvar a imagem como: output_image.png\n");
+    printf("Aperte o botão na tela do histograma para alterar o modo\n");
     
     // Roda a GUI
     gui_run(&gui_state);
@@ -34,6 +34,6 @@ int main(int argc, char* argv[]) {
     // Limpeza
     gui_cleanup(&gui_state);
     
-    printf("Program completed successfully.\n");
+    printf("Programa concluido com sucesso.\n");
     return 0;
 }

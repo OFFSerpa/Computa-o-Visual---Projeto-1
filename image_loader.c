@@ -13,7 +13,7 @@ bool image_loader_init(void) {
     
     // Inicializa o SDL se ainda não tiver feito isso
     if (!SDL_Init(SDL_INIT_VIDEO)) {
-        fprintf(stderr, "SDL could not initialize! SDL Error: %s\n", SDL_GetError());
+        fprintf(stderr, "Nao foi possivel inicializar o SDL: %s\n", SDL_GetError());
         return false;
     }
     
@@ -21,18 +21,18 @@ bool image_loader_init(void) {
     // É inicializado automaticamente quando o SDL é inicializado
     
     g_initialized = true;
-    printf("Image loader initialized successfully\n");
+    printf("Loader de imagem iniciado com sucesso\n");
     return true;
 }
 
 ImageLoadError load_image(const char* filename, ImageData* image_data) {
     if (!g_initialized) {
-        fprintf(stderr, "Image loader not initialized! Call image_loader_init() first.\n");
+        fprintf(stderr, "Loader de imagem nao inicializado.\n");
         return IMG_ERROR_SDL_NOT_INITIALIZED;
     }
     
     if (!filename || !image_data) {
-        fprintf(stderr, "Invalid parameters passed to load_image\n");
+        fprintf(stderr, "Parametros invalidos para carregar imagem\n");
         return IMG_ERROR_UNKNOWN;
     }
     
@@ -41,19 +41,19 @@ ImageLoadError load_image(const char* filename, ImageData* image_data) {
     
     // Verifica se o arquivo existe
     if (!file_exists(filename)) {
-        fprintf(stderr, "File not found: %s\n", filename);
+        fprintf(stderr, "Arquivo nao encontrado: %s\n", filename);
         return IMG_ERROR_FILE_NOT_FOUND;
     }
     
     // Carrega a imagem
     SDL_Surface* loaded_surface = IMG_Load(filename);
     if (!loaded_surface) {
-        fprintf(stderr, "Unable to load image %s! SDL Error: %s\n", 
+        fprintf(stderr, "Nao foi possivel inicializar imagem %s! SDL Error: %s\n", 
                 filename, SDL_GetError());
         
         // Tenta determinar o tipo de erro específico
         const char* error = SDL_GetError();
-        if (strstr(error, "Unsupported image format") || 
+        if (strstr(error, "Formato nao validado") || 
             strstr(error, "not a") || 
             strstr(error, "Invalid")) {
             return IMG_ERROR_INVALID_FORMAT;
@@ -107,18 +107,18 @@ void free_image_data(ImageData* image_data) {
 const char* get_image_error_string(ImageLoadError error) {
     switch (error) {
         case IMG_SUCCESS:
-            return "Success";
+            return "Succeso";
         case IMG_ERROR_FILE_NOT_FOUND:
-            return "File not found or not accessible";
+            return "Arquivo não encontrado";
         case IMG_ERROR_INVALID_FORMAT:
-            return "Invalid or unsupported image format";
+            return "Imagem em formato inválido ou não suportado";
         case IMG_ERROR_SDL_NOT_INITIALIZED:
-            return "SDL/SDL_image not initialized";
+            return "SDL não inicializado";
         case IMG_ERROR_MEMORY_ALLOCATION:
-            return "Memory allocation failed";
+            return "Falha na alocação de memória";
         case IMG_ERROR_UNKNOWN:
         default:
-            return "Unknown error occurred";
+            return "Erro desconhecido";
     }
 }
 
@@ -136,7 +136,7 @@ bool file_exists(const char* filename) {
 }
 
 const char* get_supported_formats(void) {
-    return "Supported formats: PNG, JPG, JPEG, BMP, GIF, TIF, TIFF";
+    return "Formatos suportados: PNG, JPG, JPEG, BMP, GIF, TIF, TIFF";
 }
 
 void image_loader_cleanup(void) {
@@ -147,5 +147,5 @@ void image_loader_cleanup(void) {
     // SDL3_image não requer limpeza explícita
     SDL_Quit();
     g_initialized = false;
-    printf("Image loader cleaned up\n");
+    printf("Loader de imagem limpo\n");
 }

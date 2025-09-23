@@ -231,53 +231,77 @@ void gui_run(GUIState* gui_state) {
 }
 
 void gui_render_main_window(GUIState* gui_state) {
-    if (!gui_state || !gui_state->main_renderer) {
-        return;
-    }
-    
-    // Limpa a tela
+    if (!gui_state || !gui_state->main_renderer) return;
+
     SDL_SetRenderDrawColor(gui_state->main_renderer, 0, 0, 0, 255);
     SDL_RenderClear(gui_state->main_renderer);
-    
-    // Cria uma textura a partir de uma imagem em tons de cinza
-    SDL_Surface* surface = SDL_CreateSurface(gui_state->current_grayscale.width, 
-                                           gui_state->current_grayscale.height, 
-                                           SDL_PIXELFORMAT_RGB24);
-    if (surface) {
-        // Converte a escala de cinza para RGB
-        Uint8* pixels = (Uint8*)surface->pixels;
-        for (int i = 0; i < gui_state->current_grayscale.width * gui_state->current_grayscale.height; i++) {
-            Uint8 gray = gui_state->current_grayscale.pixels[i];
-            pixels[i * 3] = gray;     // R
-            pixels[i * 3 + 1] = gray; // G
-            pixels[i * 3 + 2] = gray; // B
-        }
-        
-        SDL_Texture* texture = SDL_CreateTextureFromSurface(gui_state->main_renderer, surface);
-        if (texture) {
-            // Calcula a escala para ajustar à janela, preservando a proporção
-            double scale_x = (double)gui_state->main_window_width / gui_state->current_grayscale.width;
-            double scale_y = (double)gui_state->main_window_height / gui_state->current_grayscale.height;
-            double scale = (scale_x < scale_y) ? scale_x : scale_y; // Usa uma escala menor para ajustar ambas as dimensões
-            
-            int scaled_width = (int)(gui_state->current_grayscale.width * scale);
-            int scaled_height = (int)(gui_state->current_grayscale.height * scale);
-            
-            // Centraliza a imagem na janela
-            int offset_x = (gui_state->main_window_width - scaled_width) / 2;
-            int offset_y = (gui_state->main_window_height - scaled_height) / 2;
-            
-            SDL_FRect dest_rect = {
-                offset_x, offset_y,
-                scaled_width, scaled_height
-            };
-            
-            SDL_RenderTexture(gui_state->main_renderer, texture, NULL, &dest_rect);
-            SDL_DestroyTexture(texture);
-        }
-        SDL_DestroySurface(surface);
+
+    SDL_Surface* surface = SDL_CreateSurface(
+        gui_state->current_grayscale.width,
+        gui_state->current_grayscale.height,
+        SDL_PIXELFORMAT_RGB24
+    );
+    if (!surface) {
+        SDL_RenderPresent(gui_state->main_renderer);
+        return;
     }
-    
+
+    // preencher RGB a partir do cinza
+    Uint8* pixels = (Uint8*)surface->pixels;
+    int pitch = surface->pitch;
+    int W = gui_state->current_grayscale.width;
+    int H = gui_state->current_grayscale.height;
+    for (int y = 0; y < H; ++y) {
+        Uint8* row = pixels + y * pitch;
+        for (int x = 0; x < W; ++x) {
+            Uint8 g = gui_state->current_grayscale.pixels[y * W + x];
+            row[x*3 + 0] = g;
+            row[x*3 + 1] = g;
+            row[x*3 + 2] = g;
+        }
+    }
+
+    SDL_Texture* texture = SDL_CreateTextureFromSurface(gui_state->main_renderer, surface);
+    SDL_DestroySurface(surface);
+    if (!texture) {
+        SDL_RenderPresent(gui_state->main_renderer);
+        return;
+    }
+
+    // USE O TAMANHO ATUAL DA JANELA
+    int win_w, win_h;
+    SDL_GetWindowSize(gui_state->main_window, &win_w, &win_h);
+    if (win_w <= 0 || win_h <= 0) {
+        SDL_DestroyTexture(texture);
+        SDL_RenderPresent(gui_state->main_renderer);
+        return;
+    }
+
+    // cálculo de fit mantendo aspecto
+    float ar_img = (float)W / (float)H;
+    float ar_win = (float)win_w / (float)win_h;
+    float dst_w, dst_h, dst_x, dst_y;
+
+    if (ar_img > ar_win) {
+        dst_w = (float)win_w;
+        dst_h = dst_w / ar_img;
+        dst_x = 0.0f;
+        dst_y = (float)win_h * 0.5f - dst_h * 0.5f;
+    } else {
+        dst_h = (float)win_h;
+        dst_w = dst_h * ar_img;
+        dst_y = 0.0f;
+        dst_x = (float)win_w * 0.5f - dst_w * 0.5f;
+    }
+
+    SDL_FRect dst = { dst_x, dst_y, dst_w, dst_h };
+
+    // qualidade de escala linear para evitar serrilhado
+    SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
+
+    SDL_RenderTexture(gui_state->main_renderer, texture, NULL, &dst);
+    SDL_DestroyTexture(texture);
+
     SDL_RenderPresent(gui_state->main_renderer);
 }
 
