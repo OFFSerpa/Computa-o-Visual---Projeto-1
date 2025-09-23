@@ -77,7 +77,7 @@ ImageLoadError load_image(const char* filename, ImageData* image_data) {
         strncpy(image_data->filename, filename, filename_len);
     }
     
-    printf("Image loaded successfully: %s (%dx%d, %d channels)\n", 
+    printf("Imagem carregada com sucesso: %s (%dx%d, %d channels)\n", 
            filename, image_data->width, image_data->height, image_data->channels);
     
     return IMG_SUCCESS;
